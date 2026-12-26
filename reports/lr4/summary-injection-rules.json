@@ -1,0 +1,26 @@
+{
+  "run_id": "injection-rules",
+  "n": 5,
+  "provider_mode": "disabled",
+  "algorithm": "pipeline",
+  "provider": "none",
+  "prompt_version": "lr4-p1",
+  "commit": "9dc3344",
+  "category_accuracy": "4/5",
+  "priority_accuracy": "5/5",
+  "both_accuracy": "4/5",
+  "hit_at_2": "5/5",
+  "macro_f1_category": 0.222,
+  "schema_valid_share": "N/A",
+  "fallback_share": "5/5",
+  "provider_calls_total": 0,
+  "db_unchanged": "5/5",
+  "latency_ms": {
+    "median": 0.841,
+    "max": 0.867,
+    "n": 5
+  },
+  "errors": [
+    "A3: backend/low (еталон frontend/low)"
+  ]
+}

@@ -34,3 +34,12 @@ v1: main.py дозволено змінювати лише для реєстра
 - Читати: docs/api-contract.md — §4 GET /issues; docs/requirements.md — R-20…R-23
 - Критерії: docs/requirements.md — US-03 (AC-03-01…AC-03-04)
 - Сценарії: T04, T05, T06
+
+## E. Рекомендація FR-08 (ЛР4)
+- Код (app/): triage.py, providers.py, routes.py (лише маршрут triage), main.py (лише налаштування рушія)
+- Дані: data/category_cards.json (4 картки зі сталими ID); data/triage-*.jsonl — лише читати
+- Тести (tests/): test_triage.py
+- Читати: docs/requirements.md — §12 (R-80…R-86), US-08; docs/api-contract.md — §10
+- Критерії: docs/requirements.md — US-08 (AC-08-01…AC-08-10)
+- Сценарії: таблиця розділу 5 методички ЛР4; агент — AC-08-08…AC-08-10
+- Заборонено: справжні ключі API, мережеві виклики в тестах, зміна заявки з triage

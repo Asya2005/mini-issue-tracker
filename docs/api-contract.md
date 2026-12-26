@@ -37,7 +37,7 @@
 | 7 | `PATCH /issues/{id}/status` | зміна статусу (FR-04) | 200 | 404, 409, 422 |
 | 8 | `POST /issues/{id}/comments` | додати коментар (FR-06) | 201 | 404, 422 |
 | 9 | `GET /issues/{id}/comments` | коментарі заявки (FR-06) | 200 | 404, 422 |
-| 10 | `POST /issues/{id}/triage` | рекомендація AI (FR-08, **ЛР4**) | 200 | 404, 422 |
+| 10 | `POST /issues/{id}/triage` | рекомендація AI (FR-08, ЛР4) | 200 | 404, 422 (нечисловий id) |
 
 `{id}` — додатне ціле; нечислове значення → 422.
 
@@ -142,4 +142,27 @@ POST /issues/1/comments
 - **200:** масив Comment у порядку створення (R-53); без коментарів — `[]`. **404:** заявки немає.
 
 ### 10. `POST /issues/{id}/triage` (ЛР4)
-Специфікується в ЛР4 (див. розділ «FR-08» нижче, після тегу `lab03-verified`).
+Тіло запиту не потрібне. Заявка й коментарі не змінюються (R-81). **404:** заявки немає —
+провайдера не викликано. Збій провайдера не дає 5xx: повертається 200 з резервною порадою.
+
+```json
+{
+  "issue_id": 3,
+  "suggestion": {"category": "frontend", "priority": "low",
+                 "summary": "Колір рамки кнопки відрізняється від макета. Кнопка та всі інші функції працюють."},
+  "source": "rule_based",
+  "fallback_used": true,
+  "error_code": "disabled",
+  "needs_review": true,
+  "retrieved_card_ids": [],
+  "latency_ms": 1.2
+}
+```
+
+| Поле | Значення |
+|---|---|
+| `source` | `llm` \| `mock` \| `rule_based` — джерело фінальної поради (визначає застосунок, не провайдер) |
+| `fallback_used`, `error_code` | `false`/`null` за успіху; інакше `true` і `timeout` \| `invalid_output` \| `unavailable` \| `disabled` |
+| `needs_review` | завжди `true` |
+| `retrieved_card_ids` | ID карток, тексти яких передано провайдеру; без передачі — `[]` |
+| `latency_ms` | виміряний час обробки, ≥ 0 |

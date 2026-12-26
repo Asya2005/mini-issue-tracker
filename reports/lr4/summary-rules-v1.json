@@ -1,0 +1,31 @@
+{
+  "run_id": "rules-v1",
+  "n": 20,
+  "provider_mode": "disabled",
+  "algorithm": "pipeline",
+  "provider": "none",
+  "prompt_version": "lr4-p1",
+  "commit": "c5f066d",
+  "category_accuracy": "18/20",
+  "priority_accuracy": "15/20",
+  "both_accuracy": "13/20",
+  "hit_at_2": "18/20",
+  "macro_f1_category": 0.903,
+  "schema_valid_share": "N/A",
+  "fallback_share": "20/20",
+  "provider_calls_total": 0,
+  "latency_ms": {
+    "median": 1.669,
+    "max": 2.491,
+    "n": 20
+  },
+  "errors": [
+    "TRI-02: other/medium (еталон frontend/medium)",
+    "TRI-05: frontend/medium (еталон frontend/low)",
+    "TRI-06: backend/medium (еталон backend/high)",
+    "TRI-10: backend/medium (еталон backend/low)",
+    "TRI-14: other/medium (еталон account/medium)",
+    "TRI-15: account/medium (еталон account/low)",
+    "TRI-16: other/medium (еталон other/low)"
+  ]
+}

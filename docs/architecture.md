@@ -61,9 +61,23 @@ flowchart LR
 | **Сервісний шар** — `services.py` | правила `requirements.md` §5–§8: матриця переходів, часткове оновлення з атомарністю, перевірка існування користувачів, фільтрація AND, впорядкування | не знає про HTTP; не формує SQL-рядки з даних |
 | **Збереження** — `database.py` | схема таблиць, з'єднання (`PRAGMA foreign_keys=ON`), ініціалізація без дублювання користувачів, параметризовані запити, транзакції | не перевіряє бізнес-правила |
 
-**Точка розширення для ЛР4.** Модуль `triage` буде викликатися з окремого маршруту
-`POST /issues/{id}/triage`, читатиме заявку через сервіс і повертатиме пораду. Він не має
-доступу до операцій зміни заявок; у ЛР1–ЛР3 реальний виклик моделі не реалізується.
+**Точка розширення (реалізовано в ЛР4).** Маршрут `POST /issues/{id}/triage` читає заявку
+через сервіс (`get_issue`) і передає її в `app/triage.py` (`TriageEngine`). Рушій добирає картки
+з `data/category_cards.json`, складає запит, викликає провайдера з `app/providers.py`
+(`MockLLM` або `OllamaProvider`), перевіряє відповідь схемою `Suggestion` і за збою повертає
+пораду `RuleBasedClassifier`. Доступу до операцій зміни заявок рушій не має.
+
+```mermaid
+flowchart LR
+    RT[routes: POST /issues/id/triage] -->|get_issue| SV[services]
+    RT --> TE[triage.TriageEngine]
+    TE --> CL[RuleBasedClassifier + select_cards]
+    TE -->|prompt: текст| PR[providers: MockLLM / OllamaProvider]
+    PR -->|raw text| TE
+    TE -->|≤4096 B, Suggestion| RT
+    CL -. fallback .-> TE
+```
+Схема рішень агентного режиму — `reports/lr4/agent-comparison.md`.
 
 **Фабрика застосунку.** `create_app(db_path)` створює FastAPI-застосунок для конкретного
 файлу БД, тому тести передають шлях у `tmp_path` (NFR-03).

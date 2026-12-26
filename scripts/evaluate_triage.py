@@ -97,7 +97,15 @@ def main() -> None:
             engine = TriageEngine(provider=provider, provider_mode=args.provider, algorithm=args.algorithm)
             client = TestClient(create_app(Path(tmp) / f"eval-{i}.db", triage_engine=engine))
             issue = client.post("/issues", json={"title": rec["title"], "description": rec["description"]}).json()
+            client.post(f"/issues/{issue['id']}/comments", json={"author_id": 1, "text": "Початковий коментар"})
+
+            def state():
+                return (client.get(f"/issues/{issue['id']}").json(),
+                        client.get(f"/issues/{issue['id']}/comments").json())
+
+            before = state()
             body = client.post(f"/issues/{issue['id']}/triage").json()
+            db_unchanged = state() == before
             run = engine.last_run
             s = body["suggestion"]
             rows.append({
@@ -116,7 +124,7 @@ def main() -> None:
                 "retrieved_card_ids": body["retrieved_card_ids"],
                 "hit_at_2": CARD_OF[rec["expected_category"]] in run.selected_card_ids,
                 "summary": s["summary"], "summary_source": body["source"],
-                "raw_responses": run.raw_responses,
+                "db_unchanged": db_unchanged, "raw_responses": run.raw_responses,
             })
 
     n = len(rows)
@@ -136,6 +144,7 @@ def main() -> None:
             f"{valid_raw}/{attempts}" + (" (синтетично)" if args.provider == "mock" else ""),
         "fallback_share": f"{sum(r['fallback_used'] for r in rows)}/{n}",
         "provider_calls_total": attempts,
+        "db_unchanged": f"{sum(r['db_unchanged'] for r in rows)}/{n}",
         "latency_ms": {"median": round(statistics.median(latencies), 3), "max": max(latencies), "n": n},
         "errors": [f"{r['id']}: {r['category']}/{r['priority']} (еталон {r['expected_category']}/"
                    f"{r['expected_priority']})" for r in rows if not r["both_ok"]],

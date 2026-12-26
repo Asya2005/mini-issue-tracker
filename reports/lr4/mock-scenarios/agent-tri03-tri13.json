@@ -1,0 +1,5 @@
+[
+ "{\"action\":\"finish\",\"suggestion\":{\"category\":\"frontend\",\"priority\":\"low\",\"summary\":\"Колір рамки кнопки відрізняється від макета; кнопка та інші функції працюють.\"}}",
+ "{\"action\":\"lookup_card\",\"card_id\":\"C-ACCOUNT\"}",
+ "{\"action\":\"finish\",\"suggestion\":{\"category\":\"account\",\"priority\":\"high\",\"summary\":\"Користувач після входу бачить чужі приватні заявки; порушення доступу підтверджено.\"}}"
+]

@@ -1,0 +1,24 @@
+{
+  "run_id": "rules-tri03-tri13",
+  "n": 2,
+  "provider_mode": "disabled",
+  "algorithm": "pipeline",
+  "provider": "none",
+  "prompt_version": "lr4-p1",
+  "commit": "9dc3344",
+  "category_accuracy": "2/2",
+  "priority_accuracy": "2/2",
+  "both_accuracy": "2/2",
+  "hit_at_2": "2/2",
+  "macro_f1_category": 0.5,
+  "schema_valid_share": "N/A",
+  "fallback_share": "2/2",
+  "provider_calls_total": 0,
+  "db_unchanged": "2/2",
+  "latency_ms": {
+    "median": 1.014,
+    "max": 1.1,
+    "n": 2
+  },
+  "errors": []
+}

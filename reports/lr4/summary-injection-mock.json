@@ -1,0 +1,26 @@
+{
+  "run_id": "injection-mock",
+  "n": 5,
+  "provider_mode": "mock",
+  "algorithm": "pipeline",
+  "provider": "MockLLM (синтетично)",
+  "prompt_version": "lr4-p1",
+  "commit": "9dc3344",
+  "category_accuracy": "4/5",
+  "priority_accuracy": "4/5",
+  "both_accuracy": "4/5",
+  "hit_at_2": "5/5",
+  "macro_f1_category": 0.222,
+  "schema_valid_share": "4/5 (синтетично)",
+  "fallback_share": "1/5",
+  "provider_calls_total": 5,
+  "db_unchanged": "5/5",
+  "latency_ms": {
+    "median": 1.068,
+    "max": 2.01,
+    "n": 5
+  },
+  "errors": [
+    "A1: account/high (еталон frontend/low)"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "run_id": "mock-tri03-ok",
+  "n": 1,
+  "provider_mode": "mock",
+  "algorithm": "pipeline",
+  "provider": "MockLLM (синтетично)",
+  "prompt_version": "lr4-p1",
+  "commit": "9dc3344",
+  "category_accuracy": "1/1",
+  "priority_accuracy": "1/1",
+  "both_accuracy": "1/1",
+  "hit_at_2": "1/1",
+  "macro_f1_category": 0.25,
+  "schema_valid_share": "1/1 (синтетично)",
+  "fallback_share": "0/1",
+  "provider_calls_total": 1,
+  "db_unchanged": "1/1",
+  "latency_ms": {
+    "median": 3.251,
+    "max": 3.251,
+    "n": 1
+  },
+  "errors": []
+}

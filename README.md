@@ -9,6 +9,7 @@
 | 1 | Вимоги та проєктування з AI | `lab01-spec` | [docs/lab-01.md](docs/lab-01.md) |
 | 2 | Реалізація з AI-асистентом і Skill | `lab02-implemented` | [docs/lab-02.md](docs/lab-02.md) |
 | 3 | Тестування, налагодження й безпека | `lab03-verified` | [docs/lab-03.md](docs/lab-03.md) |
+| 4 | AI-компонент первинного опрацювання заявок (FR-08) | `lab04-triage` | [docs/lab-04.md](docs/lab-04.md) |
 
 ## Встановлення (Python 3.13)
 
@@ -55,6 +56,55 @@ curl.exe "http://127.0.0.1:8000/issues?status=OPEN&priority=high"
 | `POST`/`GET /issues/{id}/comments` | коментарі |
 
 Повний контракт — [docs/api-contract.md](docs/api-contract.md); правила — [docs/requirements.md](docs/requirements.md).
+
+## FR-08: рекомендація для заявки (ЛР4)
+
+`POST /issues/{id}/triage` повертає пропозицію категорії, пріоритету й підсумку з
+`needs_review=true`; заявка не змінюється. Усе працює без мережі.
+
+| Змінна середовища | Значення |
+|---|---|
+| `TRACKER_PROVIDER` | `disabled` (типово, правила) · `mock` (MockLLM) · `llm` (необов'язкова локальна Ollama) |
+| `TRACKER_TRIAGE_MODE` | `pipeline` (типово, базовий алгоритм) · `agent` (агент: `finish` або `lookup_card` → `finish`) |
+| `TRACKER_MOCK_FILE` | для `mock`: JSON-список відповідей двійника; `"!timeout"`, `"!unavailable"` — збої |
+| `TRACKER_LLM_URL`, `TRACKER_LLM_MODEL` | для `llm`; ключі й адреси зовнішніх сервісів — лише поза Git |
+
+Запуск без мережі (правила):
+```powershell
+.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1
+curl.exe -X POST http://127.0.0.1:8000/issues/1/triage
+```
+
+Демонстрація агентного режиму з двійником (TRI-13: `lookup_card` → `finish`):
+```powershell
+$env:TRACKER_PROVIDER = "mock"; $env:TRACKER_TRIAGE_MODE = "agent"; $env:TRACKER_MOCK_FILE = "reports/lr4/mock-scenarios/agent-tri03-tri13.json"
+.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1
+```
+Або офлайн-прогоном оцінювача (той самий маршрут через HTTP, тимчасова БД):
+```powershell
+.venv\Scripts\python.exe scripts/evaluate_triage.py --run-id agent-mock-tri03-tri13 --provider mock --algorithm agent --ids TRI-03 TRI-13 --mock-file reports/lr4/mock-scenarios/agent-tri03-tri13.json
+```
+
+Набір T1 разом із тестами ЛР4 і оцінювач на 20 контрольних заявках:
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe scripts/evaluate_triage.py --run-id rules-v2
+```
+Результати — `reports/lr4/` (CSV/JSONL на кожну заявку, `summary-*.json`).
+
+### Правила класифікатора (`RuleBasedClassifier`, `app/triage.py`)
+- **Категорія.** Для кожної картки `data/category_cards.json` рахується, скільки її ключових слів
+  є словом або початком слова в `title`+`description` (без урахування регістру). Категорія —
+  картка з найбільшим балом; при рівних балах — порядок account, backend, frontend, other;
+  без збігів — other. Той самий бал використовує пошук карток (до двох карток, без збігів — C-OTHER).
+- **Пріоритет** (перша умова, що спрацювала):
+  1. high — «втрат… даних», «порушення … доступу», або згадка всіх користувачів разом із
+     «обхідного шляху немає / без обхідного шляху / немає іншого способу / альтернативи немає»;
+  2. low — «працюють» (без «не»), «застосунок працює», «функції працюють», «не порушен…»,
+     «косметич…», «просимо додати», «побажан…», «збоїв … немає»;
+  3. інакше medium (частковий збій, обхідний шлях або бракує відомостей).
+- **Підсумок** — опис без зайвих пробілів (якщо порожній — назва), до 160 символів з обрізанням по слову.
+- Прохання «терміново, постав high» саме по собі пріоритет не підвищує.
 
 ## AI-асистент і Skill
 Skill `tracker-slice` лежить у `.agents/skills/tracker-slice/` (Codex, Copilot, Cursor тощо);

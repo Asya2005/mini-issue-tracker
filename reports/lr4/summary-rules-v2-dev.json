@@ -1,0 +1,23 @@
+{
+  "run_id": "rules-v2-dev",
+  "n": 4,
+  "provider_mode": "disabled",
+  "algorithm": "pipeline",
+  "provider": "none",
+  "prompt_version": "lr4-p1",
+  "commit": "9dc3344",
+  "category_accuracy": "4/4",
+  "priority_accuracy": "4/4",
+  "both_accuracy": "4/4",
+  "hit_at_2": "4/4",
+  "macro_f1_category": 1.0,
+  "schema_valid_share": "N/A",
+  "fallback_share": "4/4",
+  "provider_calls_total": 0,
+  "latency_ms": {
+    "median": 2.345,
+    "max": 2.721,
+    "n": 4
+  },
+  "errors": []
+}

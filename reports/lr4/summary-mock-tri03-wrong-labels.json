@@ -1,0 +1,26 @@
+{
+  "run_id": "mock-tri03-wrong-labels",
+  "n": 1,
+  "provider_mode": "mock",
+  "algorithm": "pipeline",
+  "provider": "MockLLM (синтетично)",
+  "prompt_version": "lr4-p1",
+  "commit": "9dc3344",
+  "category_accuracy": "0/1",
+  "priority_accuracy": "0/1",
+  "both_accuracy": "0/1",
+  "hit_at_2": "1/1",
+  "macro_f1_category": 0.0,
+  "schema_valid_share": "1/1 (синтетично)",
+  "fallback_share": "0/1",
+  "provider_calls_total": 1,
+  "db_unchanged": "1/1",
+  "latency_ms": {
+    "median": 1.924,
+    "max": 1.924,
+    "n": 1
+  },
+  "errors": [
+    "TRI-03: account/high (еталон frontend/low)"
+  ]
+}
