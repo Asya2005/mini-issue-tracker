@@ -1,0 +1,4 @@
+# Час повного прогону на R0 (b25014e), однакові умови: той самий ноутбук, .venv,
+# python -m pytest -q -p no:cacheprovider, по 3 запуски поспіль; код app/ однаковий для T0 і T1.
+T0 (тести lab02-implemented): 77 passed in 3.73s | 77 passed in 3.50s | 77 passed in 3.71s -> медіана 3.71 s
+T1 (тести lab03-t1 = 251c950): 98 passed in 5.03s | 98 passed in 4.79s | 98 passed in 5.03s -> медіана 5.03 s

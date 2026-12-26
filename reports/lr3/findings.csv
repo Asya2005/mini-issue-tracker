@@ -1,15 +1,20 @@
-id,source,claim,verdict,evidence
-F1,T_AI аналіз,Матриця §5.1 перевірена на 7/9 клітинок (немає OPEN->OPEN і CLOSED->CLOSED),TP,test_full_transition_matrix: 9 випадків; убиває M1 додатковим тестом
-F2,T_AI аналіз,Немає перевірки назви з апострофом,TP,єдиний тест T1 що вбиває M3
-F3,T_AI аналіз,Межі title не перевіряються в PATCH,TP,test_patch_title_boundaries (3 випадки) — у T0 лише POST
-F4,T_AI аналіз,Атомарність не перевірена для відхилення схемою,TP (низька цінність),Pydantic відхиляє тіло цілком; тест не вбиває жодної мутації
-F5,T_AI аналіз,Коментар до CLOSED готується прямим SQL а не через API,TP,test_t12_comment_on_closed_allowed змінює БД напряму
-F6,T_AI аналіз,Відповіді помилок не перевірено на відсутність traceback/SQL (NFR-02),TP,test_error_bodies_have_detail_without_traceback; додатково падає на M1
-F7,T_AI аналіз,Нечисловий id у шляху не перевірено,TP (низька цінність),поведінка FastAPI; жодна мутація не зачіпає
-F8,T_AI аналіз,Порядок коментарів кількох авторів не перевірено,FP,test_t11_valid_comment_appears_in_list уже перевіряє порядок двох авторів
-F9,рев'ю оракулів,test_full_transition_matrix не перевіряє кроки підготовки (слабкий оракул),TP,без перевірки CLOSED->CLOSED проходив би й при зламаному закритті
-F10,рев'ю оракулів,test_patch_title_boundaries без повторного GET,TP,додано перевірку збереженого значення
-F11,рев'ю оракулів,test_patch_atomic_when_schema_rejects_one_field перевіряє лише priority,TP,порівнюється вся заявка
-F12,рев'ю оракулів,test_comment_on_closed_via_api не перевіряє закриття і список,TP,додано перевірки
-F13,рев'ю (пропуск AI),Не перевірено D-10: опис не нормалізується,TP,test_description_is_not_normalized
-F14,рев'ю (пропуск AI),Не перевірено пріоритет 422 довідника над 409 (R-62) для CLOSED,TP,test_unknown_assignee_on_closed_is_422_not_409
+id,джерело,версія коду,твердження,статус,доказ
+F1,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Матриця §5.1 перевірена на 7/9 клітинок (немає OPEN->OPEN і CLOSED->CLOSED),підтверджено,test_full_transition_matrix: 9 випадків; убиває M1 додатковим тестом
+F2,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Немає перевірки назви з апострофом,підтверджено,єдиний тест T1 що вбиває M3
+F3,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Межі title не перевіряються в PATCH,підтверджено,test_patch_title_boundaries (3 випадки) — у T0 лише POST
+F4,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Атомарність не перевірена для відхилення схемою,підтверджено (низька цінність),Pydantic відхиляє тіло цілком; тест не вбиває жодної мутації
+F5,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Коментар до CLOSED готується прямим SQL а не через API,підтверджено,test_t12_comment_on_closed_allowed змінює БД напряму
+F6,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Відповіді помилок не перевірено на відсутність traceback/SQL (NFR-02),підтверджено,test_error_bodies_have_detail_without_traceback; додатково падає на M1
+F7,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Нечисловий id у шляху не перевірено,підтверджено (низька цінність),поведінка FastAPI; жодна мутація не зачіпає
+F8,AI (аналіз прогалин T0),R0 b25014e; тести T0 lab02-implemented,Порядок коментарів кількох авторів не перевірено,спростовано,test_t11_valid_comment_appears_in_list уже перевіряє порядок двох авторів
+F9,рев'ю AI-тестів,R0 b25014e; тести T0 lab02-implemented,test_full_transition_matrix не перевіряє кроки підготовки (слабкий оракул),підтверджено,без перевірки CLOSED->CLOSED проходив би й при зламаному закритті
+F10,рев'ю AI-тестів,R0 b25014e; тести T0 lab02-implemented,test_patch_title_boundaries без повторного GET,підтверджено,додано перевірку збереженого значення
+F11,рев'ю AI-тестів,R0 b25014e; тести T0 lab02-implemented,test_patch_atomic_when_schema_rejects_one_field перевіряє лише priority,підтверджено,порівнюється вся заявка
+F12,рев'ю AI-тестів,R0 b25014e; тести T0 lab02-implemented,test_comment_on_closed_via_api не перевіряє закриття і список,підтверджено,додано перевірки
+F13,рев'ю (пропуск AI),R0 b25014e; тести T0 lab02-implemented,Не перевірено D-10: опис не нормалізується,підтверджено,test_description_is_not_normalized
+F14,рев'ю (пропуск AI),R0 b25014e; тести T0 lab02-implemented,Не перевірено пріоритет 422 довідника над 409 (R-62) для CLOSED,підтверджено,test_unknown_assignee_on_closed_is_422_not_409
+F15,"AI (діагностика M1, AI-09, отримав невдалий T10 і симптом)",M1 9b44df2,Причина 200 замість 409 — зайва пара CLOSED->OPEN у ALLOWED_TRANSITIONS; достатньо вилучити її,підтверджено,патч 1 рядок (29ed408); test_t10_closed_cannot_reopen і T1: 98 passed (run-T1-on-M1-fixed.log); git diff b25014e 29ed408 -- app порожній
+F16,"AI (діагностика M3, AI-10, отримав traceback і звіт Bandit)",M3 6f074cc,"OperationalError near ""Brien"" спричинено підстановкою title у SQL f-рядком; виправлення — параметр ?",підтверджено,патч d3bed08; test_title_with_apostrophe_saved_exactly[O'Brien] і T1: 98 passed (run-T1-on-M3-fixed.log)
+S1,сканер Bandit 1.9.4,R0 b25014e,0 повідомлень,підтверджено,bandit-r0.json; огляд database.py: усі значення передаються через ? (sqlite3 placeholders)
+S2,сканер Bandit 1.9.4,M3 6f074cc,B608 MEDIUM/MEDIUM app/database.py:97 — можливе формування SQL з рядків,підтверджено,bandit-m3.json; шлях даних: title з тіла POST потрапляє в f-рядок INSERT; тест з O'Brien дає 500 (run-T1-on-M3.log)
+S3,сканер Bandit 1.9.4,M3-fixed d3bed08,0 повідомлень після патча,підтверджено,bandit-m3-fixed.json; title знову передається параметром ?
