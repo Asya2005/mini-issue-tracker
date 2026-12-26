@@ -7,9 +7,12 @@
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app.database import Database
+from app.routes import router
+from app.services import IssueService, NotFoundError
 
 DEFAULT_DB_PATH = Path("data") / "app.db"
 
@@ -21,9 +24,15 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
 
     app = FastAPI(title="Mini Issue Tracker", version="0.2.0")
     app.state.db = db
+    app.state.service = IssueService(db)
 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok"}
 
+    @app.exception_handler(NotFoundError)
+    def not_found(_: Request, exc: NotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    app.include_router(router)
     return app

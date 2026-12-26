@@ -74,3 +74,41 @@ def row_to_dict(row: sqlite3.Row | None) -> dict | None:
 
 def list_users(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT id, name FROM users ORDER BY id")]
+
+
+# --- issues ------------------------------------------------------------------
+
+
+
+def insert_issue(
+    conn: sqlite3.Connection,
+    *,
+    title: str,
+    description: str,
+    status: str,
+    priority: str,
+    created_at: str,
+) -> int:
+    cur = conn.execute(
+        "INSERT INTO issues (title, description, status, priority, assignee_id, created_at)"
+        " VALUES (?, ?, ?, ?, NULL, ?)",
+        (title, description, status, priority, created_at),
+    )
+    return cur.lastrowid
+
+
+def get_issue(conn: sqlite3.Connection, issue_id: int) -> dict | None:
+    row = conn.execute(
+        "SELECT id, title, description, status, priority, assignee_id, created_at"
+        " FROM issues WHERE id = ?",
+        (issue_id,),
+    ).fetchone()
+    return row_to_dict(row)
+
+
+def list_issues(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, title, description, status, priority, assignee_id, created_at"
+        " FROM issues ORDER BY id"
+    )
+    return [dict(r) for r in rows]
