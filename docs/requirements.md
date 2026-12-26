@@ -45,7 +45,7 @@ email-сповіщення, вкладення, видалення заявок,
 
 | Код | Вимога | Спосіб перевірки (meter) | Ціль |
 |---|---|---|---|
-| NFR-01 | Відтворюваний локальний запуск | У чистому `venv`: `pip install -r requirements-lock.txt`, потім `python -m pytest -q` і `python -m uvicorn app.main:app` за README | 0 ручних кроків поза README; усі тести зелені |
+| NFR-01 | Відтворюваний локальний запуск | У чистому `venv`: `pip install -r requirements-lock.txt`, потім `python -m pytest -q` і `python -m uvicorn app.main:create_app --factory --host 127.0.0.1` за README | 0 ручних кроків поза README; усі тести зелені |
 | NFR-02 | Зрозумілі помилки | Кожна відповідь 404/409/422 має JSON-поле `detail`; 422 вказує поле-причину; тіло не містить `Traceback`, тексту SQL чи локальних шляхів | 100 % негативних тестів перевіряють `detail` |
 | NFR-03 | Ізоляція тестової БД | Кожен тест створює окремий файл SQLite у `tmp_path`; `data/app.db` не відкривається тестами | після `pytest` файл `data/app.db` не змінено |
 | NFR-04 | Відсутність секретів у репозиторії | `git ls-files` не містить `.env`, `*.db`, ключів; `.gitignore` охоплює їх; Bandit без high-знахідок | 0 секретів у tracked-файлах |

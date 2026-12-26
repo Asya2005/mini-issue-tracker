@@ -11,6 +11,8 @@
 | 3 | Тестування, налагодження й безпека | `lab03-verified` | [docs/lab-03.md](docs/lab-03.md) |
 | 4 | AI-компонент первинного опрацювання заявок (FR-08) | `lab04-triage` | [docs/lab-04.md](docs/lab-04.md) |
 
+Звіти за ДСТУ (`.docx`) і короткі звіти для DL (`ЛРn_readme.txt`) — у [docs/reports/](docs/reports/).
+
 ## Встановлення (Python 3.13)
 
 ```powershell
