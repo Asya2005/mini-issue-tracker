@@ -1,0 +1,305 @@
+diff --git a/app/database.py b/app/database.py
+index aad4524..9fcf683 100644
+--- a/app/database.py
++++ b/app/database.py
+@@ -117,6 +117,22 @@ def list_issues(conn: sqlite3.Connection) -> list[dict]:
+     return [dict(r) for r in rows]
+ 
+ 
++def update_issue(conn: sqlite3.Connection, issue: dict) -> None:
++    """Записує повний набір редагованих полів однієї заявки (один UPDATE)."""
++    conn.execute(
++        "UPDATE issues SET title = ?, description = ?, priority = ?, assignee_id = ?,"
++        " status = ? WHERE id = ?",
++        (
++            issue["title"],
++            issue["description"],
++            issue["priority"],
++            issue["assignee_id"],
++            issue["status"],
++            issue["id"],
++        ),
++    )
++
++
+ # --- comments ----------------------------------------------------------------
+ 
+ def insert_comment(
+diff --git a/app/main.py b/app/main.py
+index 4a07c78..5b7ca86 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -12,7 +12,12 @@ from fastapi.responses import JSONResponse
+ 
+ from app.database import Database
+ from app.routes import router
+-from app.services import InvalidReferenceError, IssueService, NotFoundError
++from app.services import (
++    ConflictError,
++    InvalidReferenceError,
++    IssueService,
++    NotFoundError,
++)
+ 
+ DEFAULT_DB_PATH = Path("data") / "app.db"
+ 
+@@ -38,5 +43,9 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
+     def invalid_reference(_: Request, exc: InvalidReferenceError) -> JSONResponse:
+         return JSONResponse(status_code=422, content={"detail": str(exc)})
+ 
++    @app.exception_handler(ConflictError)
++    def conflict(_: Request, exc: ConflictError) -> JSONResponse:
++        return JSONResponse(status_code=409, content={"detail": str(exc)})
++
+     app.include_router(router)
+     return app
+diff --git a/app/routes.py b/app/routes.py
+index af89a14..af8353d 100644
+--- a/app/routes.py
++++ b/app/routes.py
+@@ -2,7 +2,15 @@
+ 
+ from fastapi import APIRouter, Request, status
+ 
+-from app.schemas import CommentCreate, CommentOut, IssueCreate, IssueOut, UserOut
++from app.schemas import (
++    CommentCreate,
++    CommentOut,
++    IssueCreate,
++    IssueOut,
++    IssueUpdate,
++    StatusChange,
++    UserOut,
++)
+ from app.services import IssueService
+ 
+ router = APIRouter()
+@@ -32,6 +40,16 @@ def get_issue(issue_id: int, request: Request):
+     return service(request).get_issue(issue_id)
+ 
+ 
++@router.patch("/issues/{issue_id}", response_model=IssueOut)
++def update_issue(issue_id: int, body: IssueUpdate, request: Request):
++    return service(request).update_issue(issue_id, body)
++
++
++@router.patch("/issues/{issue_id}/status", response_model=IssueOut)
++def change_status(issue_id: int, body: StatusChange, request: Request):
++    return service(request).change_status(issue_id, body.status)
++
++
+ @router.post(
+     "/issues/{issue_id}/comments",
+     response_model=CommentOut,
+diff --git a/app/schemas.py b/app/schemas.py
+index 257cc91..dbe16b3 100644
+--- a/app/schemas.py
++++ b/app/schemas.py
+@@ -2,7 +2,15 @@
+ 
+ from typing import Literal
+ 
+-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
++from pydantic import (
++    BaseModel,
++    ConfigDict,
++    Field,
++    StrictInt,
++    StrictStr,
++    field_validator,
++    model_validator,
++)
+ 
+ Status = Literal["OPEN", "IN_PROGRESS", "CLOSED"]
+ Priority = Literal["low", "medium", "high"]
+@@ -36,6 +44,27 @@ class IssueCreate(InputModel):
+     _title = field_validator("title")(normalize_title)
+ 
+ 
++class IssueUpdate(InputModel):
++    """PATCH: усі поля необов'язкові; явний null дозволений лише для assignee_id (R-33, R-34)."""
++
++    title: StrictStr = None
++    description: StrictStr = Field(None, max_length=DESCRIPTION_MAX)
++    priority: Priority = None
++    assignee_id: StrictInt | None = None
++
++    _title = field_validator("title")(normalize_title)
++
++    @model_validator(mode="after")
++    def at_least_one_field(self):
++        if not self.model_fields_set:
++            raise ValueError("at least one field must be provided")  # R-35
++        return self
++
++
++class StatusChange(InputModel):
++    status: Status
++
++
+ def normalize_comment_text(value: str) -> str:
+     """D-07: strip, далі 1..1000 символів."""
+     value = value.strip()
+diff --git a/app/services.py b/app/services.py
+index 87bb73b..1816374 100644
+--- a/app/services.py
++++ b/app/services.py
+@@ -8,7 +8,7 @@ from datetime import datetime, timezone
+ 
+ from app import database
+ from app.database import Database
+-from app.schemas import CommentCreate, IssueCreate
++from app.schemas import CommentCreate, IssueCreate, IssueUpdate
+ 
+ 
+ class NotFoundError(Exception):
+@@ -22,6 +22,19 @@ class InvalidReferenceError(Exception):
+         super().__init__(f"{field}: unknown user {value}")
+ 
+ 
++class ConflictError(Exception):
++    """Операція суперечить стану заявки → 409."""
++
++
++# Матриця переходів docs/requirements.md §5.1 (R-40): лише ці пари дозволені;
++# повтор поточного статусу — успіх без змін (R-41); решта — 409 (R-42).
++ALLOWED_TRANSITIONS = {
++    ("OPEN", "IN_PROGRESS"),
++    ("OPEN", "CLOSED"),
++    ("IN_PROGRESS", "CLOSED"),
++}
++
++
+ def utc_now() -> str:
+     """D-09: ISO 8601 UTC із суфіксом Z."""
+     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+@@ -57,6 +70,35 @@ class IssueService:
+         with self.db.transaction() as conn:
+             return database.list_issues(conn)
+ 
++    # --- зміни й стани (зріз B) ---------------------------------------------
++    def update_issue(self, issue_id: int, data: IssueUpdate) -> dict:
++        """Часткове оновлення R-30…R-39: беруться лише передані поля; усе
++        перевіряється до запису, тому невдалий запит нічого не змінює (R-37)."""
++        changes = data.model_dump(exclude_unset=True)
++        with self.db.transaction() as conn:
++            issue = self._require_issue(conn, issue_id)
++            if changes.get("assignee_id") is not None:
++                self._require_user(conn, "assignee_id", changes["assignee_id"])
++            if issue["status"] == "CLOSED":
++                raise ConflictError(f"Issue {issue_id} is CLOSED and cannot be edited")
++            issue.update(changes)
++            database.update_issue(conn, issue)
++            return database.get_issue(conn, issue_id)
++
++    def change_status(self, issue_id: int, new_status: str) -> dict:
++        with self.db.transaction() as conn:
++            issue = self._require_issue(conn, issue_id)
++            current = issue["status"]
++            if new_status == current:
++                return issue  # R-41
++            if (current, new_status) not in ALLOWED_TRANSITIONS:
++                raise ConflictError(
++                    f"Transition {current} -> {new_status} is not allowed"
++                )
++            issue["status"] = new_status
++            database.update_issue(conn, issue)
++            return database.get_issue(conn, issue_id)
++
+     # --- comments (зріз C) ---------------------------------------------------
+     def add_comment(self, issue_id: int, data: CommentCreate) -> dict:
+         with self.db.transaction() as conn:
+diff --git a/tests/test_issues.py b/tests/test_issues.py
+index b4281dc..8bb6460 100644
+--- a/tests/test_issues.py
++++ b/tests/test_issues.py
+@@ -95,3 +95,89 @@ def test_description_length_boundary(client, length, expected):
+ def test_create_invalid_types(client, body):
+     """R-04, регістр enum важливий."""
+     assert client.post("/issues", json=body).status_code == 422
++
++
++# --- Зріз B: зміни й стани ---------------------------------------------------
++
++def set_status(client, issue_id, value):
++    return client.patch(f"/issues/{issue_id}/status", json={"status": value})
++
++
++def test_t07_partial_patch_keeps_missing_fields(client):
++    """T07 / AC-04-01: змінюється лише передане поле."""
++    issue = create(client, title="Original title", description="Original description")
++    r = client.patch(f"/issues/{issue['id']}", json={"priority": "high"})
++    assert r.status_code == 200
++    after = client.get(f"/issues/{issue['id']}").json()
++    assert after == {**issue, "priority": "high"}
++
++
++@pytest.mark.parametrize("field", ["title", "priority", "description"])
++def test_t07_null_forbidden_for_non_nullable(client, field):
++    """T07 / AC-04-02: null для title/priority/description → 422, дані без змін."""
++    issue = create(client, title="Keep me")
++    r = client.patch(f"/issues/{issue['id']}", json={field: None})
++    assert r.status_code == 422
++    assert client.get(f"/issues/{issue['id']}").json() == issue
++
++
++def test_t08_assign_and_unassign(client):
++    """T08 / AC-06-01, AC-06-02: призначити 2, зняти null."""
++    issue = create(client)
++    r = client.patch(f"/issues/{issue['id']}", json={"assignee_id": 2})
++    assert r.status_code == 200 and r.json()["assignee_id"] == 2
++    r = client.patch(f"/issues/{issue['id']}", json={"assignee_id": None})
++    assert r.status_code == 200 and r.json()["assignee_id"] is None
++
++
++@pytest.mark.parametrize("value", [999, 0, "1"])
++def test_t08_unknown_assignee_422(client, value):
++    """T08 / AC-06-03: невідомий виконавець → 422, виконавець без змін."""
++    issue = create(client)
++    client.patch(f"/issues/{issue['id']}", json={"assignee_id": 1})
++    r = client.patch(f"/issues/{issue['id']}", json={"assignee_id": value})
++    assert r.status_code == 422
++    assert client.get(f"/issues/{issue['id']}").json()["assignee_id"] == 1
++
++
++@pytest.mark.parametrize(
++    "current, target",
++    [("OPEN", "IN_PROGRESS"), ("OPEN", "CLOSED"), ("IN_PROGRESS", "CLOSED")],
++)
++def test_t09_allowed_transitions(client, current, target):
++    """T09 / AC-05-01: дозволені переходи матриці §5.1."""
++    issue = create(client)
++    if current != "OPEN":
++        assert set_status(client, issue["id"], current).status_code == 200
++    r = set_status(client, issue["id"], target)
++    assert r.status_code == 200
++    assert client.get(f"/issues/{issue['id']}").json()["status"] == target
++
++
++def test_t09_same_status_is_200(client):
++    """T09 / AC-05-02: повтор поточного статусу → 200 без змін."""
++    issue = create(client)
++    set_status(client, issue["id"], "IN_PROGRESS")
++    before = client.get(f"/issues/{issue['id']}").json()
++    r = set_status(client, issue["id"], "IN_PROGRESS")
++    assert r.status_code == 200
++    assert client.get(f"/issues/{issue['id']}").json() == before
++
++
++def test_t10_closed_cannot_reopen(client):
++    """T10 / AC-05-03: CLOSED → OPEN → 409; статус лишився CLOSED."""
++    issue = create(client)
++    assert set_status(client, issue["id"], "CLOSED").status_code == 200
++    r = set_status(client, issue["id"], "OPEN")
++    assert r.status_code == 409
++    assert "detail" in r.json()
++    assert client.get(f"/issues/{issue['id']}").json()["status"] == "CLOSED"
++
++
++@pytest.mark.parametrize("body", [{}, {"foo": 1}, {"status": "CLOSED"}])
++def test_t14_empty_unknown_or_status_patch_422(client, body):
++    """T14 / AC-04-03: порожній PATCH, невідоме поле, status через загальний PATCH → 422."""
++    issue = create(client)
++    r = client.patch(f"/issues/{issue['id']}", json=body)
++    assert r.status_code == 422
++    assert client.get(f"/issues/{issue['id']}").json() == issue

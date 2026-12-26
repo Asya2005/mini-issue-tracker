@@ -1,32 +1,32 @@
-FR,US,AC,Rule,Slice,Component / API,Future test,Status
-FR-01,US-01,AC-01-01,R-05,A,POST /issues,test_create_minimal_body_defaults,planned
-FR-01,US-01,AC-01-02,R-01,A,POST /issues,test_title_length_boundaries,planned
-FR-01,US-01,AC-01-03,R-02,A,POST /issues,test_create_rejects_system_fields,planned
-FR-01,US-01,AC-01-04,§4.2,A,POST /issues,test_description_length_boundary,planned
-FR-02,US-02,AC-02-01,R-20,A,GET /issues,test_list_in_creation_order,planned
-FR-02,US-02,AC-02-02,R-39,A,GET /issues/{id},test_get_unknown_issue_404,planned
-FR-02,US-02,AC-02-03,R-22,A,GET /issues,test_list_empty,planned
-FR-02,US-03,AC-03-01,R-21,D,GET /issues?status,test_filter_by_status,planned
-FR-02,US-03,AC-03-02,R-21,D,GET /issues?status&priority,test_filters_combined_and,planned
-FR-02,US-03,AC-03-03,R-22,D,GET /issues,test_filter_no_matches_empty,planned
-FR-02,US-03,AC-03-04,D-03,D,GET /issues,test_filter_invalid_value_422,planned
-FR-03,US-04,AC-04-01,R-30,B,PATCH /issues/{id},test_patch_changes_only_sent_fields,planned
-FR-03,US-04,AC-04-02,R-34,B,PATCH /issues/{id},test_patch_null_forbidden,planned
-FR-03,US-04,AC-04-03,R-35 R-36,B,PATCH /issues/{id},test_patch_empty_unknown_status_422,planned
-FR-03,US-04,AC-04-04,R-37,B,PATCH /issues/{id},test_patch_atomic_on_error,planned
-FR-03,US-04,AC-04-05,R-38,B,PATCH /issues/{id},test_patch_closed_409,planned
-FR-04,US-05,AC-05-01,R-40,B,PATCH /issues/{id}/status,test_allowed_transitions,planned
-FR-04,US-05,AC-05-02,R-41,B,PATCH /issues/{id}/status,test_same_status_200,planned
-FR-04,US-05,AC-05-03,R-42,B,PATCH /issues/{id}/status,test_closed_cannot_reopen,planned
-FR-04,US-05,AC-05-04,R-43,B,PATCH /issues/{id}/status,test_invalid_status_422,planned
-FR-05,US-06,AC-06-01,R-06,B,PATCH /issues/{id},test_assign_known_user,planned
-FR-05,US-06,AC-06-02,R-33,B,PATCH /issues/{id},test_unassign_with_null,planned
-FR-05,US-06,AC-06-03,R-06,B,PATCH /issues/{id},test_assign_unknown_user_422,planned
-FR-06,US-07,AC-07-01,R-53,C,POST+GET /issues/{id}/comments,test_add_and_list_comments,planned
-FR-06,US-07,AC-07-02,D-07,C,POST /issues/{id}/comments,test_comment_text_validation,planned
-FR-06,US-07,AC-07-03,R-54,C,POST /issues/{id}/comments,test_comment_unknown_issue_404,planned
-FR-06,US-07,AC-07-04,R-54,C,POST /issues/{id}/comments,test_comment_on_closed_allowed,planned
-FR-06,US-07,AC-07-05,R-06,C,POST /issues/{id}/comments,test_comment_unknown_author_422,planned
-FR-07,US-01,AC-01-05,R-60,A,database.py + create_app,test_data_survives_restart,planned
+FR,US,AC,Rule,Slice,Component / API,Test,Status
+FR-01,US-01,AC-01-01,R-05,A,POST /issues,tests/test_issues.py::test_t01_create_minimal_body_defaults,passed (ЛР2)
+FR-01,US-01,AC-01-02,R-01,A,POST /issues,tests/test_issues.py::test_t02_title_length_boundaries,passed (ЛР2)
+FR-01,US-01,AC-01-03,R-02,A,POST /issues,tests/test_issues.py::test_create_rejects_system_and_unknown_fields,passed (ЛР2)
+FR-01,US-01,AC-01-04,§4.2,A,POST /issues,tests/test_issues.py::test_description_length_boundary,passed (ЛР2)
+FR-02,US-02,AC-02-01,R-20,A,GET /issues,tests/test_issues.py::test_t03_list_and_details_match_created,passed (ЛР2)
+FR-02,US-02,AC-02-02,R-39,A,GET /issues/{id},tests/test_issues.py::test_t03_list_and_details_match_created,passed (ЛР2)
+FR-02,US-02,AC-02-03,R-22,A,GET /issues,tests/test_issues.py::test_list_empty,passed (ЛР2)
+FR-02,US-03,AC-03-01,R-21,D,GET /issues?status,tests/test_issues.py::test_t04_filter_by_status,passed (ЛР2)
+FR-02,US-03,AC-03-02,R-21,D,GET /issues?status&priority,tests/test_issues.py::test_t06_filters_combined_and,passed (ЛР2)
+FR-02,US-03,AC-03-03,R-22,D,GET /issues,tests/test_issues.py::test_t04_no_matches_returns_empty_list,passed (ЛР2)
+FR-02,US-03,AC-03-04,D-03,D,GET /issues,tests/test_issues.py::test_t05_invalid_filter_value_422,passed (ЛР2)
+FR-03,US-04,AC-04-01,R-30,B,PATCH /issues/{id},tests/test_issues.py::test_t07_partial_patch_keeps_missing_fields,passed (ЛР2)
+FR-03,US-04,AC-04-02,R-34,B,PATCH /issues/{id},tests/test_issues.py::test_t07_null_forbidden_for_non_nullable,passed (ЛР2)
+FR-03,US-04,AC-04-03,R-35 R-36,B,PATCH /issues/{id},tests/test_issues.py::test_t14_empty_unknown_or_status_patch_422,passed (ЛР2)
+FR-03,US-04,AC-04-04,R-37,B,PATCH /issues/{id},tests/test_issues.py::test_patch_atomic_on_mixed_valid_and_invalid,passed (ЛР2)
+FR-03,US-04,AC-04-05,R-38,B,PATCH /issues/{id},tests/test_issues.py::test_patch_closed_issue_409,passed (ЛР2)
+FR-04,US-05,AC-05-01,R-40,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t09_allowed_transitions,passed (ЛР2)
+FR-04,US-05,AC-05-02,R-41,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t09_same_status_is_200,passed (ЛР2)
+FR-04,US-05,AC-05-03,R-42,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t10_closed_cannot_reopen; test_forbidden_transitions_409,passed (ЛР2)
+FR-04,US-05,AC-05-04,R-43,B,PATCH /issues/{id}/status,tests/test_issues.py::test_invalid_status_value_422,passed (ЛР2)
+FR-05,US-06,AC-06-01,R-06,B,PATCH /issues/{id},tests/test_issues.py::test_t08_assign_and_unassign,passed (ЛР2)
+FR-05,US-06,AC-06-02,R-33,B,PATCH /issues/{id},tests/test_issues.py::test_t08_assign_and_unassign,passed (ЛР2)
+FR-05,US-06,AC-06-03,R-06,B,PATCH /issues/{id},tests/test_issues.py::test_t08_unknown_assignee_422,passed (ЛР2)
+FR-06,US-07,AC-07-01,R-53,C,POST+GET /issues/{id}/comments,tests/test_comments.py::test_t11_valid_comment_appears_in_list,passed (ЛР2)
+FR-06,US-07,AC-07-02,D-07,C,POST /issues/{id}/comments,tests/test_comments.py::test_t11_invalid_comment_text_422,passed (ЛР2)
+FR-06,US-07,AC-07-03,R-54,C,POST+GET /issues/{id}/comments,tests/test_comments.py::test_t12_comment_unknown_issue_404,passed (ЛР2)
+FR-06,US-07,AC-07-04,R-54,C,POST /issues/{id}/comments,tests/test_comments.py::test_t12_comment_on_closed_allowed,passed (ЛР2)
+FR-06,US-07,AC-07-05,R-06,C,POST /issues/{id}/comments,tests/test_comments.py::test_comment_unknown_author_422,passed (ЛР2)
+FR-07,US-01,AC-01-05,R-60,A,database.py + create_app,tests/test_issues.py::test_t13_data_survives_restart,passed (ЛР2)
 FR-08,US-08,—,§9,—,POST /issues/{id}/triage (ЛР4),—,future
-COVERAGE,,,,,FR-01..FR-07 with story + AC + future test,7/7 = 100%,
+COVERAGE,,,,,FR-01..FR-07 with story + AC + passing test,7/7 = 100%,

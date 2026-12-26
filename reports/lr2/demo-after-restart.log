@@ -1,0 +1,4 @@
+$ (after restart) GET /issues/1
+{"id":1,"title":"Login button misaligned","description":"Shifted 4px on Chrome","status":"CLOSED","priority":"high","assignee_id":2,"created_at":"2026-12-26T14:31:18.630197Z"}
+$ GET /issues/1/comments
+[{"id":1,"issue_id":1,"author_id":1,"text":"Reproduced on Chrome 131","created_at":"2026-12-26T14:31:18.806917Z"}]

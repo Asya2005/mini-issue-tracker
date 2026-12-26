@@ -1,0 +1,16 @@
+$ POST /issues
+{"id":1,"title":"Login button misaligned","description":"Shifted 4px on Chrome","status":"OPEN","priority":"high","assignee_id":null,"created_at":"2026-12-26T14:31:18.630197Z"}
+$ POST /issues (second)
+{"id":2,"title":"Typo in footer","description":"","status":"OPEN","priority":"low","assignee_id":null,"created_at":"2026-12-26T14:31:18.691030Z"}
+$ PATCH /issues/1 assignee_id=2
+{"id":1,"title":"Login button misaligned","description":"Shifted 4px on Chrome","status":"OPEN","priority":"high","assignee_id":2,"created_at":"2026-12-26T14:31:18.630197Z"}
+$ POST /issues/1/comments
+{"id":1,"issue_id":1,"author_id":1,"text":"Reproduced on Chrome 131","created_at":"2026-12-26T14:31:18.806917Z"}
+$ PATCH /issues/1/status CLOSED
+{"id":1,"title":"Login button misaligned","description":"Shifted 4px on Chrome","status":"CLOSED","priority":"high","assignee_id":2,"created_at":"2026-12-26T14:31:18.630197Z"}
+$ PATCH /issues/1/status OPEN (reopen)
+{"detail":"Transition CLOSED -> OPEN is not allowed"} [HTTP 409]
+$ GET /issues?status=OPEN&priority=low
+[{"id":2,"title":"Typo in footer","description":"","status":"OPEN","priority":"low","assignee_id":null,"created_at":"2026-12-26T14:31:18.691030Z"}]
+$ GET /issues?status=CLOSED&priority=high
+[{"id":1,"title":"Login button misaligned","description":"Shifted 4px on Chrome","status":"CLOSED","priority":"high","assignee_id":2,"created_at":"2026-12-26T14:31:18.630197Z"}]
