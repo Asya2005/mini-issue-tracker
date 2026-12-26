@@ -1,0 +1,17 @@
+........................................................................ [ 93%]
+.....                                                                    [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.13.17-final-0 _______________
+
+Name              Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------
+app\__init__.py       0      0      0      0   100%
+app\database.py      53      0      0      0   100%
+app\main.py          29      0      0      0   100%
+app\routes.py        30      0      0      0   100%
+app\schemas.py       58      0      6      0   100%
+app\services.py      74      0     12      0   100%
+-------------------------------------------------------------
+TOTAL               244      0     18      0   100%
+Coverage JSON written to file reports/lr3/coverage-t0.json
+77 passed in 4.18s

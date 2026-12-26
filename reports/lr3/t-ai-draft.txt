@@ -1,0 +1,111 @@
+# T_AI — первинна відповідь AI з кодом нових тестів (збережено до запуску й редагування)
+# Інструмент: Claude Code, модель Claude Opus 5.5, 2026-12-26.
+# Запит: «Зістав T0 (tests/ на lab02-implemented) з критеріями приймання ЛР1 і напиши один
+# пакет pytest для прогалин — до 8 нових тестових випадків. Використай наші фікстури
+# client/db_path і API з ЛР1. Для кожного випадку вкажи AC та очікувані дані після
+# повторного GET. Змінювати можна лише новий файл tests/test_t1_extra.py. Якщо правильне
+# очікування суперечить поведінці сервісу, опиши розбіжність.»
+#
+# Відповідь AI — аналіз прогалин T0:
+#  1. Матриця §5.1 перевірена на 7 з 9 клітинок: немає OPEN→OPEN і CLOSED→CLOSED (AC-05-02).
+#  2. Немає перевірки точного збереження назви з апострофом (FR-07, R-01; ЛР3 M3).
+#  3. Межі title в PATCH (trim, 2/121) не перевіряються — лише в POST (AC-04-02 / R-01).
+#  4. Атомарність перевірено лише для помилки довідника; немає випадку, коли некоректне
+#     поле відхиляє схема, а коректне має лишитися незмінним (AC-04-04).
+#  5. Коментар до CLOSED підготовлено прямим SQL, а не через API (AC-07-04).
+#  6. Немає перевірки, що відповіді помилок не містять traceback/SQL (NFR-02).
+#  7. Нечисловий id у шляху (R-04, api-contract «{id} — додатне ціле»).
+#  8. Порядок коментарів кількох авторів після закриття заявки (R-53).
+#
+# ---- tests/test_t1_extra.py ----
+"""Доповнення T1 (ЛР3): прогалини T0 відносно критеріїв ЛР1."""
+
+import pytest
+
+STATUSES = ["OPEN", "IN_PROGRESS", "CLOSED"]
+ALLOWED = {("OPEN", "IN_PROGRESS"), ("OPEN", "CLOSED"), ("IN_PROGRESS", "CLOSED")}
+PATH_TO = {"OPEN": [], "IN_PROGRESS": ["IN_PROGRESS"], "CLOSED": ["CLOSED"]}
+
+
+def new_issue(client, **body):
+    body.setdefault("title", "Extra issue")
+    r = client.post("/issues", json=body)
+    assert r.status_code == 201
+    return r.json()
+
+
+@pytest.mark.parametrize("current", STATUSES)
+@pytest.mark.parametrize("target", STATUSES)
+def test_full_transition_matrix(client, current, target):
+    """AC-05-01…AC-05-03: усі 9 клітинок матриці §5.1."""
+    issue = new_issue(client)
+    for step in PATH_TO[current]:
+        client.patch(f"/issues/{issue['id']}/status", json={"status": step})
+    r = client.patch(f"/issues/{issue['id']}/status", json={"status": target})
+    if current == target or (current, target) in ALLOWED:
+        assert r.status_code == 200
+        expected = target
+    else:
+        assert r.status_code == 409
+        expected = current
+    assert client.get(f"/issues/{issue['id']}").json()["status"] == expected
+
+
+@pytest.mark.parametrize("title", ["O'Brien", "Save button"])
+def test_title_with_apostrophe_saved_exactly(client, title):
+    """FR-07 / R-01: назва з апострофом зберігається без змін."""
+    issue = new_issue(client, title=title)
+    assert client.get(f"/issues/{issue['id']}").json()["title"] == title
+
+
+@pytest.mark.parametrize("title, expected", [("ab", 422), ("  abc  ", 200), ("y" * 121, 422)])
+def test_patch_title_boundaries(client, title, expected):
+    """AC-04-02 / R-01: межі title діють і в PATCH."""
+    issue = new_issue(client)
+    r = client.patch(f"/issues/{issue['id']}", json={"title": title})
+    assert r.status_code == expected
+
+
+def test_patch_atomic_when_schema_rejects_one_field(client):
+    """AC-04-04: priority коректний, description задовгий → 422, priority не змінився."""
+    issue = new_issue(client, priority="low")
+    r = client.patch(f"/issues/{issue['id']}", json={"priority": "high", "description": "d" * 2001})
+    assert r.status_code == 422
+    assert client.get(f"/issues/{issue['id']}").json()["priority"] == "low"
+
+
+def test_comment_on_closed_via_api(client):
+    """AC-07-04: закрити через API, потім коментувати."""
+    issue = new_issue(client)
+    client.patch(f"/issues/{issue['id']}/status", json={"status": "CLOSED"})
+    r = client.post(f"/issues/{issue['id']}/comments", json={"author_id": 1, "text": "Post-close note"})
+    assert r.status_code == 201
+
+
+def test_error_bodies_have_detail_without_traceback(client):
+    """NFR-02: 404/409/422 мають detail і не містять traceback чи SQL."""
+    issue = new_issue(client)
+    client.patch(f"/issues/{issue['id']}/status", json={"status": "CLOSED"})
+    responses = [
+        client.get("/issues/999"),
+        client.patch(f"/issues/{issue['id']}/status", json={"status": "OPEN"}),
+        client.post("/issues", json={"title": "x"}),
+    ]
+    for r in responses:
+        assert "detail" in r.json()
+        assert "Traceback" not in r.text and "SELECT" not in r.text
+
+
+def test_non_integer_issue_id_422(client):
+    """R-04: нечисловий id у шляху → 422."""
+    assert client.get("/issues/abc").status_code == 422
+
+
+def test_comments_order_after_close(client):
+    """R-53: коментарі кількох авторів у порядку створення, навіть після CLOSED."""
+    issue = new_issue(client)
+    a = client.post(f"/issues/{issue['id']}/comments", json={"author_id": 2, "text": "first"}).json()
+    client.patch(f"/issues/{issue['id']}/status", json={"status": "CLOSED"})
+    b = client.post(f"/issues/{issue['id']}/comments", json={"author_id": 1, "text": "second"}).json()
+    ids = [c["id"] for c in client.get(f"/issues/{issue['id']}/comments").json()]
+    assert ids == [a["id"], b["id"]]

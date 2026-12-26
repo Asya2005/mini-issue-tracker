@@ -1,0 +1,6 @@
+lab02-implemented = b25014ec9ed426d3a8d6857d2600e4f23a3882b9
+Python 3.13.17
+pytest 9.2.0
+Coverage.py, version 7.18.0 with C extension
+__main__.py 1.9.4
+ruff 0.17.8
