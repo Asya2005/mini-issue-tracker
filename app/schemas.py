@@ -47,6 +47,7 @@ class IssueCreate(InputModel):
 class IssueUpdate(InputModel):
     """PATCH: усі поля необов'язкові; явний null дозволений лише для assignee_id (R-33, R-34)."""
 
+    # Типове None не валідується, а явний null для StrictStr/Priority — помилка 422.
     title: StrictStr = None
     description: StrictStr = Field(None, max_length=DESCRIPTION_MAX)
     priority: Priority = None

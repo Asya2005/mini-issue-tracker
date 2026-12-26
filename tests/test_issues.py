@@ -130,7 +130,7 @@ def test_t08_assign_and_unassign(client):
     assert r.status_code == 200 and r.json()["assignee_id"] is None
 
 
-@pytest.mark.parametrize("value", [999, 0, "1"])
+@pytest.mark.parametrize("value", [999, 0, "1", True, 1.5])
 def test_t08_unknown_assignee_422(client, value):
     """T08 / AC-06-03: невідомий виконавець → 422, виконавець без змін."""
     issue = create(client)
@@ -181,3 +181,60 @@ def test_t14_empty_unknown_or_status_patch_422(client, body):
     r = client.patch(f"/issues/{issue['id']}", json=body)
     assert r.status_code == 422
     assert client.get(f"/issues/{issue['id']}").json() == issue
+
+
+def test_patch_atomic_on_mixed_valid_and_invalid(client):
+    """AC-04-04 / R-37: коректна й некоректна зміна разом → 422, нічого не збережено."""
+    issue = create(client, priority="medium")
+    client.patch(f"/issues/{issue['id']}", json={"assignee_id": 1})
+    before = client.get(f"/issues/{issue['id']}").json()
+    r = client.patch(f"/issues/{issue['id']}", json={"priority": "high", "assignee_id": 999})
+    assert r.status_code == 422
+    assert r.json()["detail"].startswith("assignee_id")
+    assert client.get(f"/issues/{issue['id']}").json() == before
+
+
+def test_patch_closed_issue_409(client):
+    """AC-04-05 / R-38: редагування CLOSED → 409, дані без змін."""
+    issue = create(client)
+    set_status(client, issue["id"], "CLOSED")
+    before = client.get(f"/issues/{issue['id']}").json()
+    r = client.patch(f"/issues/{issue['id']}", json={"title": "New title"})
+    assert r.status_code == 409
+    assert client.get(f"/issues/{issue['id']}").json() == before
+
+
+def test_patch_unknown_issue_404(client):
+    """R-39."""
+    assert client.patch("/issues/999", json={"title": "Whatever"}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path, target",
+    [
+        (["IN_PROGRESS"], "OPEN"),
+        (["CLOSED"], "OPEN"),
+        (["CLOSED"], "IN_PROGRESS"),
+    ],
+)
+def test_forbidden_transitions_409(client, path, target):
+    """AC-05-03 / R-42: заборонені клітинки матриці §5.1 → 409, статус не змінився."""
+    issue = create(client)
+    for step in path:
+        assert set_status(client, issue["id"], step).status_code == 200
+    r = set_status(client, issue["id"], target)
+    assert r.status_code == 409
+    assert client.get(f"/issues/{issue['id']}").json()["status"] == path[-1]
+
+
+@pytest.mark.parametrize("body", [{"status": "DONE"}, {"status": "closed"}, {"status": None}, {}])
+def test_invalid_status_value_422(client, body):
+    """AC-05-04 / R-43."""
+    issue = create(client)
+    r = client.patch(f"/issues/{issue['id']}/status", json=body)
+    assert r.status_code == 422
+    assert client.get(f"/issues/{issue['id']}").json()["status"] == "OPEN"
+
+
+def test_status_unknown_issue_404(client):
+    assert client.patch("/issues/999/status", json={"status": "CLOSED"}).status_code == 404
