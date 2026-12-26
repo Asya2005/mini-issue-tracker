@@ -1,6 +1,6 @@
 """HTTP-маршрути (docs/api-contract.md). Лише виклик сервісу та коди відповіді."""
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Query, Request, status
 
 from app.schemas import (
     CommentCreate,
@@ -8,6 +8,8 @@ from app.schemas import (
     IssueCreate,
     IssueOut,
     IssueUpdate,
+    Priority,
+    Status,
     StatusChange,
     UserOut,
 )
@@ -31,8 +33,12 @@ def create_issue(body: IssueCreate, request: Request):
 
 
 @router.get("/issues", response_model=list[IssueOut])
-def list_issues(request: Request):
-    return service(request).list_issues()
+def list_issues(
+    request: Request,
+    status_filter: Status | None = Query(None, alias="status"),
+    priority: Priority | None = Query(None),
+):
+    return service(request).list_issues(status_filter, priority)
 
 
 @router.get("/issues/{issue_id}", response_model=IssueOut)

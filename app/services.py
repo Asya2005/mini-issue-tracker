@@ -35,6 +35,16 @@ ALLOWED_TRANSITIONS = {
 }
 
 
+def matches_status(issue: dict, value: str | None) -> bool:
+    """Предикат фільтра status: None — не фільтрувати, інакше точний збіг (R-21)."""
+    return value is None or issue["status"] == value
+
+
+def matches_priority(issue: dict, value: str | None) -> bool:
+    """Предикат фільтра priority: None — не фільтрувати, інакше точний збіг (R-21)."""
+    return value is None or issue["priority"] == value
+
+
 def utc_now() -> str:
     """D-09: ISO 8601 UTC із суфіксом Z."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
@@ -66,9 +76,14 @@ class IssueService:
         with self.db.transaction() as conn:
             return self._require_issue(conn, issue_id)
 
-    def list_issues(self) -> list[dict]:
+    def list_issues(self, status: str | None = None, priority: str | None = None) -> list[dict]:
+        """R-20…R-22: порядок створення; фільтри разом — AND; без збігів — []."""
         with self.db.transaction() as conn:
-            return database.list_issues(conn)
+            issues = database.list_issues(conn)
+        return [
+            i for i in issues
+            if matches_status(i, status) and matches_priority(i, priority)
+        ]
 
     # --- зміни й стани (зріз B) ---------------------------------------------
     def update_issue(self, issue_id: int, data: IssueUpdate) -> dict:

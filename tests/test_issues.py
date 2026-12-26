@@ -238,3 +238,49 @@ def test_invalid_status_value_422(client, body):
 
 def test_status_unknown_issue_404(client):
     assert client.patch("/issues/999/status", json={"status": "CLOSED"}).status_code == 404
+
+
+# --- Зріз D: фільтри -----------------------------------------------------------
+
+@pytest.fixture
+def four_issues(client):
+    """Чотири заявки з усіма комбінаціями OPEN/CLOSED × high/low."""
+    made = {}
+    for st in ("OPEN", "CLOSED"):
+        for pr in ("high", "low"):
+            issue = create(client, title=f"{st} {pr} issue", priority=pr)
+            if st == "CLOSED":
+                set_status(client, issue["id"], "CLOSED")
+            made[(st, pr)] = issue["id"]
+    return made
+
+
+def test_t04_filter_by_status(client, four_issues):
+    """T04 / AC-03-01: лише заявки зі статусом OPEN."""
+    r = client.get("/issues", params={"status": "OPEN"})
+    assert r.status_code == 200
+    assert [i["id"] for i in r.json()] == [four_issues[("OPEN", "high")], four_issues[("OPEN", "low")]]
+
+
+def test_t04_no_matches_returns_empty_list(client, four_issues):
+    """T04 / AC-03-03: нуль збігів → [] і 200."""
+    r = client.get("/issues", params={"status": "IN_PROGRESS"})
+    assert r.status_code == 200 and r.json() == []
+
+
+def test_t05_filter_by_priority(client, four_issues):
+    """T05: фільтр priority окремо."""
+    ids = [i["id"] for i in client.get("/issues", params={"priority": "low"}).json()]
+    assert ids == [four_issues[("OPEN", "low")], four_issues[("CLOSED", "low")]]
+
+
+@pytest.mark.parametrize("params", [{"priority": "urgent"}, {"priority": "High"}, {"status": "open"}])
+def test_t05_invalid_filter_value_422(client, params):
+    """T05 / AC-03-04 / D-03: невідоме значення фільтра → 422."""
+    assert client.get("/issues", params=params).status_code == 422
+
+
+def test_t06_filters_combined_and(client, four_issues):
+    """T06 / AC-03-02: два фільтри разом — лише перетин."""
+    r = client.get("/issues", params={"status": "OPEN", "priority": "high"})
+    assert [i["id"] for i in r.json()] == [four_issues[("OPEN", "high")]]
