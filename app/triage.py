@@ -288,6 +288,7 @@ class TriageEngine:
         self.algorithm = algorithm
         self.cards = load_cards(cards_path)
         self.classifier = RuleBasedClassifier(self.cards)
+        self.last_run: TriageRun | None = None  # для скрипта оцінювання (метадані прогону)
 
     def triage(self, issue: dict, started: float | None = None) -> TriageRun:
         started = time.perf_counter() if started is None else started
@@ -350,9 +351,9 @@ class TriageEngine:
         run.valid_raw = len(run.actions) if self.algorithm == "agent" else 0
         return self._finish(run, started)
 
-    @staticmethod
-    def _finish(run: TriageRun, started: float) -> TriageRun:
+    def _finish(self, run: TriageRun, started: float) -> TriageRun:
         if run.raw_responses:
             run.raw_valid = run.valid_raw == len(run.raw_responses)
         run.latency_ms = round((time.perf_counter() - started) * 1000, 3)
+        self.last_run = run
         return run
