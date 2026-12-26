@@ -1,5 +1,7 @@
 """HTTP-маршрути (docs/api-contract.md). Лише виклик сервісу та коди відповіді."""
 
+import time
+
 from fastapi import APIRouter, Query, Request, status
 
 from app.schemas import (
@@ -14,6 +16,7 @@ from app.schemas import (
     UserOut,
 )
 from app.services import IssueService
+from app.triage import TriageOut
 
 router = APIRouter()
 
@@ -68,3 +71,11 @@ def add_comment(issue_id: int, body: CommentCreate, request: Request):
 @router.get("/issues/{issue_id}/comments", response_model=list[CommentOut])
 def list_comments(issue_id: int, request: Request):
     return service(request).list_comments(issue_id)
+
+
+@router.post("/issues/{issue_id}/triage", response_model=TriageOut)
+def triage_issue(issue_id: int, request: Request):
+    """FR-08: порада без зміни заявки. 404 — до будь-якого звернення до провайдера."""
+    started = time.perf_counter()
+    issue = service(request).get_issue(issue_id)
+    return request.app.state.triage.triage(issue, started).out()
