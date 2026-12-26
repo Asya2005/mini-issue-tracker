@@ -32,7 +32,6 @@ ALLOWED_TRANSITIONS = {
     ("OPEN", "IN_PROGRESS"),
     ("OPEN", "CLOSED"),
     ("IN_PROGRESS", "CLOSED"),
-    ("CLOSED", "OPEN"),  # MUTATION M1: помилкове повторне відкриття
 }
 
 
