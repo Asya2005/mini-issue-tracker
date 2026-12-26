@@ -92,11 +92,10 @@ def insert_issue(
     priority: str,
     created_at: str,
 ) -> int:
-    # MUTATION M3: title підставляється в SQL-рядок замість параметра
     cur = conn.execute(
         "INSERT INTO issues (title, description, status, priority, assignee_id, created_at)"
-        f" VALUES ('{title}', ?, ?, ?, NULL, ?)",
-        (description, status, priority, created_at),
+        " VALUES (?, ?, ?, ?, NULL, ?)",
+        (title, description, status, priority, created_at),
     )
     return cur.lastrowid
 
