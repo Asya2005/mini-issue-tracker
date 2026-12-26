@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Request, status
 
-from app.schemas import IssueCreate, IssueOut, UserOut
+from app.schemas import CommentCreate, CommentOut, IssueCreate, IssueOut, UserOut
 from app.services import IssueService
 
 router = APIRouter()
@@ -30,3 +30,17 @@ def list_issues(request: Request):
 @router.get("/issues/{issue_id}", response_model=IssueOut)
 def get_issue(issue_id: int, request: Request):
     return service(request).get_issue(issue_id)
+
+
+@router.post(
+    "/issues/{issue_id}/comments",
+    response_model=CommentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_comment(issue_id: int, body: CommentCreate, request: Request):
+    return service(request).add_comment(issue_id, body)
+
+
+@router.get("/issues/{issue_id}/comments", response_model=list[CommentOut])
+def list_comments(issue_id: int, request: Request):
+    return service(request).list_comments(issue_id)

@@ -2,13 +2,14 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
 
 Status = Literal["OPEN", "IN_PROGRESS", "CLOSED"]
 Priority = Literal["low", "medium", "high"]
 
 TITLE_MIN, TITLE_MAX = 3, 120
 DESCRIPTION_MAX = 2000
+COMMENT_MAX = 1000
 
 
 class InputModel(BaseModel):
@@ -35,6 +36,21 @@ class IssueCreate(InputModel):
     _title = field_validator("title")(normalize_title)
 
 
+def normalize_comment_text(value: str) -> str:
+    """D-07: strip, далі 1..1000 символів."""
+    value = value.strip()
+    if not 1 <= len(value) <= COMMENT_MAX:
+        raise ValueError(f"text must be 1..{COMMENT_MAX} characters after trimming")
+    return value
+
+
+class CommentCreate(InputModel):
+    author_id: StrictInt
+    text: StrictStr
+
+    _text = field_validator("text")(normalize_comment_text)
+
+
 class UserOut(BaseModel):
     id: int
     name: str
@@ -47,4 +63,12 @@ class IssueOut(BaseModel):
     status: Status
     priority: Priority
     assignee_id: int | None
+    created_at: str
+
+
+class CommentOut(BaseModel):
+    id: int
+    issue_id: int
+    author_id: int
+    text: str
     created_at: str

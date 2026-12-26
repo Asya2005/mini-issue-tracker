@@ -8,11 +8,18 @@ from datetime import datetime, timezone
 
 from app import database
 from app.database import Database
-from app.schemas import IssueCreate
+from app.schemas import CommentCreate, IssueCreate
 
 
 class NotFoundError(Exception):
     """Заявки не існує → 404."""
+
+
+class InvalidReferenceError(Exception):
+    """Невідомий користувач у полі (R-06) → 422; повідомлення починається з назви поля."""
+
+    def __init__(self, field: str, value: object) -> None:
+        super().__init__(f"{field}: unknown user {value}")
 
 
 def utc_now() -> str:
@@ -50,6 +57,25 @@ class IssueService:
         with self.db.transaction() as conn:
             return database.list_issues(conn)
 
+    # --- comments (зріз C) ---------------------------------------------------
+    def add_comment(self, issue_id: int, data: CommentCreate) -> dict:
+        with self.db.transaction() as conn:
+            self._require_issue(conn, issue_id)
+            self._require_user(conn, "author_id", data.author_id)
+            # R-54: коментувати можна й заявку CLOSED
+            return database.insert_comment(
+                conn,
+                issue_id=issue_id,
+                author_id=data.author_id,
+                text=data.text,
+                created_at=utc_now(),
+            )
+
+    def list_comments(self, issue_id: int) -> list[dict]:
+        with self.db.transaction() as conn:
+            self._require_issue(conn, issue_id)
+            return database.list_comments(conn, issue_id)
+
     # --- helpers --------------------------------------------------------------
     @staticmethod
     def _require_issue(conn, issue_id: int) -> dict:
@@ -57,3 +83,8 @@ class IssueService:
         if issue is None:
             raise NotFoundError(f"Issue {issue_id} not found")
         return issue
+
+    @staticmethod
+    def _require_user(conn, field: str, user_id: int) -> None:
+        if not database.user_exists(conn, user_id):
+            raise InvalidReferenceError(field, user_id)

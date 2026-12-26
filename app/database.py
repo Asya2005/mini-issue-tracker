@@ -76,9 +76,12 @@ def list_users(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT id, name FROM users ORDER BY id")]
 
 
+def user_exists(conn: sqlite3.Connection, user_id: int) -> bool:
+    row = conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone()
+    return row is not None
+
+
 # --- issues ------------------------------------------------------------------
-
-
 
 def insert_issue(
     conn: sqlite3.Connection,
@@ -110,5 +113,30 @@ def list_issues(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
         "SELECT id, title, description, status, priority, assignee_id, created_at"
         " FROM issues ORDER BY id"
+    )
+    return [dict(r) for r in rows]
+
+
+# --- comments ----------------------------------------------------------------
+
+def insert_comment(
+    conn: sqlite3.Connection, *, issue_id: int, author_id: int, text: str, created_at: str
+) -> dict:
+    cur = conn.execute(
+        "INSERT INTO comments (issue_id, author_id, text, created_at) VALUES (?, ?, ?, ?)",
+        (issue_id, author_id, text, created_at),
+    )
+    row = conn.execute(
+        "SELECT id, issue_id, author_id, text, created_at FROM comments WHERE id = ?",
+        (cur.lastrowid,),
+    ).fetchone()
+    return dict(row)
+
+
+def list_comments(conn: sqlite3.Connection, issue_id: int) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, issue_id, author_id, text, created_at FROM comments"
+        " WHERE issue_id = ? ORDER BY id",
+        (issue_id,),
     )
     return [dict(r) for r in rows]
