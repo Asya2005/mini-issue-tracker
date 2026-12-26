@@ -2,7 +2,15 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    StrictStr,
+    field_validator,
+    model_validator,
+)
 
 Status = Literal["OPEN", "IN_PROGRESS", "CLOSED"]
 Priority = Literal["low", "medium", "high"]
@@ -34,6 +42,27 @@ class IssueCreate(InputModel):
     priority: Priority = "medium"
 
     _title = field_validator("title")(normalize_title)
+
+
+class IssueUpdate(InputModel):
+    """PATCH: усі поля необов'язкові; явний null дозволений лише для assignee_id (R-33, R-34)."""
+
+    title: StrictStr = None
+    description: StrictStr = Field(None, max_length=DESCRIPTION_MAX)
+    priority: Priority = None
+    assignee_id: StrictInt | None = None
+
+    _title = field_validator("title")(normalize_title)
+
+    @model_validator(mode="after")
+    def at_least_one_field(self):
+        if not self.model_fields_set:
+            raise ValueError("at least one field must be provided")  # R-35
+        return self
+
+
+class StatusChange(InputModel):
+    status: Status
 
 
 def normalize_comment_text(value: str) -> str:

@@ -2,7 +2,15 @@
 
 from fastapi import APIRouter, Request, status
 
-from app.schemas import CommentCreate, CommentOut, IssueCreate, IssueOut, UserOut
+from app.schemas import (
+    CommentCreate,
+    CommentOut,
+    IssueCreate,
+    IssueOut,
+    IssueUpdate,
+    StatusChange,
+    UserOut,
+)
 from app.services import IssueService
 
 router = APIRouter()
@@ -30,6 +38,16 @@ def list_issues(request: Request):
 @router.get("/issues/{issue_id}", response_model=IssueOut)
 def get_issue(issue_id: int, request: Request):
     return service(request).get_issue(issue_id)
+
+
+@router.patch("/issues/{issue_id}", response_model=IssueOut)
+def update_issue(issue_id: int, body: IssueUpdate, request: Request):
+    return service(request).update_issue(issue_id, body)
+
+
+@router.patch("/issues/{issue_id}/status", response_model=IssueOut)
+def change_status(issue_id: int, body: StatusChange, request: Request):
+    return service(request).change_status(issue_id, body.status)
 
 
 @router.post(

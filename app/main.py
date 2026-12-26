@@ -12,7 +12,12 @@ from fastapi.responses import JSONResponse
 
 from app.database import Database
 from app.routes import router
-from app.services import InvalidReferenceError, IssueService, NotFoundError
+from app.services import (
+    ConflictError,
+    InvalidReferenceError,
+    IssueService,
+    NotFoundError,
+)
 
 DEFAULT_DB_PATH = Path("data") / "app.db"
 
@@ -37,6 +42,10 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     @app.exception_handler(InvalidReferenceError)
     def invalid_reference(_: Request, exc: InvalidReferenceError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(ConflictError)
+    def conflict(_: Request, exc: ConflictError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     app.include_router(router)
     return app

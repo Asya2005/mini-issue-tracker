@@ -117,6 +117,22 @@ def list_issues(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def update_issue(conn: sqlite3.Connection, issue: dict) -> None:
+    """Записує повний набір редагованих полів однієї заявки (один UPDATE)."""
+    conn.execute(
+        "UPDATE issues SET title = ?, description = ?, priority = ?, assignee_id = ?,"
+        " status = ? WHERE id = ?",
+        (
+            issue["title"],
+            issue["description"],
+            issue["priority"],
+            issue["assignee_id"],
+            issue["status"],
+            issue["id"],
+        ),
+    )
+
+
 # --- comments ----------------------------------------------------------------
 
 def insert_comment(

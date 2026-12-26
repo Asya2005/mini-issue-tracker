@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from app import database
 from app.database import Database
-from app.schemas import CommentCreate, IssueCreate
+from app.schemas import CommentCreate, IssueCreate, IssueUpdate
 
 
 class NotFoundError(Exception):
@@ -20,6 +20,19 @@ class InvalidReferenceError(Exception):
 
     def __init__(self, field: str, value: object) -> None:
         super().__init__(f"{field}: unknown user {value}")
+
+
+class ConflictError(Exception):
+    """Операція суперечить стану заявки → 409."""
+
+
+# Матриця переходів docs/requirements.md §5.1 (R-40): лише ці пари дозволені;
+# повтор поточного статусу — успіх без змін (R-41); решта — 409 (R-42).
+ALLOWED_TRANSITIONS = {
+    ("OPEN", "IN_PROGRESS"),
+    ("OPEN", "CLOSED"),
+    ("IN_PROGRESS", "CLOSED"),
+}
 
 
 def utc_now() -> str:
@@ -56,6 +69,35 @@ class IssueService:
     def list_issues(self) -> list[dict]:
         with self.db.transaction() as conn:
             return database.list_issues(conn)
+
+    # --- зміни й стани (зріз B) ---------------------------------------------
+    def update_issue(self, issue_id: int, data: IssueUpdate) -> dict:
+        """Часткове оновлення R-30…R-39: беруться лише передані поля; усе
+        перевіряється до запису, тому невдалий запит нічого не змінює (R-37)."""
+        changes = data.model_dump(exclude_unset=True)
+        with self.db.transaction() as conn:
+            issue = self._require_issue(conn, issue_id)
+            if changes.get("assignee_id") is not None:
+                self._require_user(conn, "assignee_id", changes["assignee_id"])
+            if issue["status"] == "CLOSED":
+                raise ConflictError(f"Issue {issue_id} is CLOSED and cannot be edited")
+            issue.update(changes)
+            database.update_issue(conn, issue)
+            return database.get_issue(conn, issue_id)
+
+    def change_status(self, issue_id: int, new_status: str) -> dict:
+        with self.db.transaction() as conn:
+            issue = self._require_issue(conn, issue_id)
+            current = issue["status"]
+            if new_status == current:
+                return issue  # R-41
+            if (current, new_status) not in ALLOWED_TRANSITIONS:
+                raise ConflictError(
+                    f"Transition {current} -> {new_status} is not allowed"
+                )
+            issue["status"] = new_status
+            database.update_issue(conn, issue)
+            return database.get_issue(conn, issue_id)
 
     # --- comments (зріз C) ---------------------------------------------------
     def add_comment(self, issue_id: int, data: CommentCreate) -> dict:

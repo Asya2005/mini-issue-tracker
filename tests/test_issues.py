@@ -95,3 +95,89 @@ def test_description_length_boundary(client, length, expected):
 def test_create_invalid_types(client, body):
     """R-04, регістр enum важливий."""
     assert client.post("/issues", json=body).status_code == 422
+
+
+# --- Зріз B: зміни й стани ---------------------------------------------------
+
+def set_status(client, issue_id, value):
+    return client.patch(f"/issues/{issue_id}/status", json={"status": value})
+
+
+def test_t07_partial_patch_keeps_missing_fields(client):
+    """T07 / AC-04-01: змінюється лише передане поле."""
+    issue = create(client, title="Original title", description="Original description")
+    r = client.patch(f"/issues/{issue['id']}", json={"priority": "high"})
+    assert r.status_code == 200
+    after = client.get(f"/issues/{issue['id']}").json()
+    assert after == {**issue, "priority": "high"}
+
+
+@pytest.mark.parametrize("field", ["title", "priority", "description"])
+def test_t07_null_forbidden_for_non_nullable(client, field):
+    """T07 / AC-04-02: null для title/priority/description → 422, дані без змін."""
+    issue = create(client, title="Keep me")
+    r = client.patch(f"/issues/{issue['id']}", json={field: None})
+    assert r.status_code == 422
+    assert client.get(f"/issues/{issue['id']}").json() == issue
+
+
+def test_t08_assign_and_unassign(client):
+    """T08 / AC-06-01, AC-06-02: призначити 2, зняти null."""
+    issue = create(client)
+    r = client.patch(f"/issues/{issue['id']}", json={"assignee_id": 2})
+    assert r.status_code == 200 and r.json()["assignee_id"] == 2
+    r = client.patch(f"/issues/{issue['id']}", json={"assignee_id": None})
+    assert r.status_code == 200 and r.json()["assignee_id"] is None
+
+
+@pytest.mark.parametrize("value", [999, 0, "1"])
+def test_t08_unknown_assignee_422(client, value):
+    """T08 / AC-06-03: невідомий виконавець → 422, виконавець без змін."""
+    issue = create(client)
+    client.patch(f"/issues/{issue['id']}", json={"assignee_id": 1})
+    r = client.patch(f"/issues/{issue['id']}", json={"assignee_id": value})
+    assert r.status_code == 422
+    assert client.get(f"/issues/{issue['id']}").json()["assignee_id"] == 1
+
+
+@pytest.mark.parametrize(
+    "current, target",
+    [("OPEN", "IN_PROGRESS"), ("OPEN", "CLOSED"), ("IN_PROGRESS", "CLOSED")],
+)
+def test_t09_allowed_transitions(client, current, target):
+    """T09 / AC-05-01: дозволені переходи матриці §5.1."""
+    issue = create(client)
+    if current != "OPEN":
+        assert set_status(client, issue["id"], current).status_code == 200
+    r = set_status(client, issue["id"], target)
+    assert r.status_code == 200
+    assert client.get(f"/issues/{issue['id']}").json()["status"] == target
+
+
+def test_t09_same_status_is_200(client):
+    """T09 / AC-05-02: повтор поточного статусу → 200 без змін."""
+    issue = create(client)
+    set_status(client, issue["id"], "IN_PROGRESS")
+    before = client.get(f"/issues/{issue['id']}").json()
+    r = set_status(client, issue["id"], "IN_PROGRESS")
+    assert r.status_code == 200
+    assert client.get(f"/issues/{issue['id']}").json() == before
+
+
+def test_t10_closed_cannot_reopen(client):
+    """T10 / AC-05-03: CLOSED → OPEN → 409; статус лишився CLOSED."""
+    issue = create(client)
+    assert set_status(client, issue["id"], "CLOSED").status_code == 200
+    r = set_status(client, issue["id"], "OPEN")
+    assert r.status_code == 409
+    assert "detail" in r.json()
+    assert client.get(f"/issues/{issue['id']}").json()["status"] == "CLOSED"
+
+
+@pytest.mark.parametrize("body", [{}, {"foo": 1}, {"status": "CLOSED"}])
+def test_t14_empty_unknown_or_status_patch_422(client, body):
+    """T14 / AC-04-03: порожній PATCH, невідоме поле, status через загальний PATCH → 422."""
+    issue = create(client)
+    r = client.patch(f"/issues/{issue['id']}", json=body)
+    assert r.status_code == 422
+    assert client.get(f"/issues/{issue['id']}").json() == issue
