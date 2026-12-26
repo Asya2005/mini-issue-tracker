@@ -124,13 +124,17 @@ def select_cards(title: str, description: str, cards: dict[str, Card]) -> list[s
 # --- Класифікатор за правилами (baseline) -------------------------------------
 
 ALL_USERS = re.compile(r"\b(всіх|усіх|всім|усім|усі|всі) користувач")
-NO_WORKAROUND = re.compile(r"обхідного шляху немає|без обхідного шляху|немає іншого способу")
+NO_WORKAROUND = re.compile(
+    r"обхідного шляху немає|без обхідного шляху|немає іншого способу|альтернативи немає"  # v2: TRI-06
+)
 HIGH_PATTERNS = (
     re.compile(r"втрат\w* даних"),
     re.compile(r"порушенн\w* [\w ]{0,25}доступу"),
 )
 LOW_PATTERNS = (
-    re.compile(r"\b(усі|всі)\b[^.;]{0,40}працюють"),
+    re.compile(r"(?<!не )\bпрацюють\b"),  # v2 (TRI-05): було лише «усі/всі … працюють»
+    re.compile(r"застосунок працює"),  # v2: TRI-16
+    re.compile(r"не порушен"),  # v2: TRI-10, TRI-15 — «робота не порушена»
     re.compile(r"функції працюють"),
     re.compile(r"косметич"),
     re.compile(r"просимо додати"),
