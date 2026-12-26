@@ -1,0 +1,13 @@
+...............................................F.......F................ [ 93%]
+.....                                                                    [100%]
+================================== FAILURES ===================================
+E   assert 200 == 409
+     +  where 200 = <Response [200 OK]>.status_code
+<M1>\tests\test_issues.py:172: assert 200 == 409
+E   assert 200 == 409
+     +  where 200 = <Response [200 OK]>.status_code
+<M1>\tests\test_issues.py:226: assert 200 == 409
+=========================== short test summary info ===========================
+FAILED tests/test_issues.py::test_t10_closed_cannot_reopen - assert 200 == 409
+FAILED tests/test_issues.py::test_forbidden_transitions_409[path1-OPEN] - ass...
+2 failed, 75 passed in 3.32s

@@ -1,0 +1,8 @@
+........................................................................ [ 73%]
+..............F...........                                               [100%]
+================================== FAILURES ===================================
+E   sqlite3.OperationalError: near "Brien": syntax error
+<M3>\app\database.py:96: sqlite3.OperationalError: near "Brien": syntax error
+=========================== short test summary info ===========================
+FAILED tests/test_t1_extra.py::test_title_with_apostrophe_saved_exactly[O'Brien]
+1 failed, 97 passed in 4.28s

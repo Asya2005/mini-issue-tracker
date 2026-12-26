@@ -1,0 +1,6 @@
+M1 CLOSED->OPEN: HTTP 409; GET status = CLOSED
+M2 before: priority=medium, assignee_id=1
+M2 PATCH priority=high, assignee_id=999: HTTP 422
+M2 after GET: priority=high, assignee_id=1
+M3 POST title='Save button': HTTP 201; GET title = 'Save button'
+M3 POST title="O'Brien": HTTP 201; GET title = "O'Brien"

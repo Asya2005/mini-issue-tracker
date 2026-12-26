@@ -1,0 +1,13 @@
+...................................................F.................... [ 73%]
+..........................                                               [100%]
+================================== FAILURES ===================================
+E   AssertionError: assert {'id': 1, 'ti...: 'OPEN', ...} == {'id': 1, 'ti...: 'OPEN', ...}
+      
+      Omitting 6 identical items, use -vv to show
+      Differing items:
+      {'priority': 'high'} != {'priority': 'medium'}
+      Use -v to get more diff
+<M2>\tests\test_issues.py:194: AssertionError: assert {'id': 1, 'ti...: 'OPEN', ...} == {'id': 1, 'ti...: 'OPEN', ...}
+=========================== short test summary info ===========================
+FAILED tests/test_issues.py::test_patch_atomic_on_mixed_valid_and_invalid - A...
+1 failed, 97 passed in 4.40s

@@ -1,0 +1,22 @@
+...............................................F.......F................ [ 73%]
+.......F.............F....                                               [100%]
+================================== FAILURES ===================================
+E   assert 200 == 409
+     +  where 200 = <Response [200 OK]>.status_code
+<M1>\tests\test_issues.py:172: assert 200 == 409
+E   assert 200 == 409
+     +  where 200 = <Response [200 OK]>.status_code
+<M1>\tests\test_issues.py:226: assert 200 == 409
+E   assert 200 == 409
+     +  where 200 = <Response [200 OK]>.status_code
+<M1>\tests\test_t1_extra.py:43: assert 200 == 409
+E   AssertionError: assert 'detail' in {'id': 1, 'title': 'Extra issue', 'description': '', 'status': 'OPEN', ...}
+     +  where {'id': 1, 'title': 'Extra issue', 'description': '', 'status': 'OPEN', ...} = json()
+     +    where json = <Response [200 OK]>.json
+<M1>\tests\test_t1_extra.py:102: AssertionError: assert 'detail' in {'id': 1, 'title': 'Extra issue', 'description': '', 'status': 'OPEN', ...}
+=========================== short test summary info ===========================
+FAILED tests/test_issues.py::test_t10_closed_cannot_reopen - assert 200 == 409
+FAILED tests/test_issues.py::test_forbidden_transitions_409[path1-OPEN] - ass...
+FAILED tests/test_t1_extra.py::test_full_transition_matrix[OPEN-CLOSED] - ass...
+FAILED tests/test_t1_extra.py::test_error_bodies_have_detail_without_traceback
+4 failed, 94 passed in 4.39s

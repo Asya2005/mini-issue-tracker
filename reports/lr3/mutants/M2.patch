@@ -1,0 +1,20 @@
+diff --git a/app/services.py b/app/services.py
+index 14d6c32..cd0ecb5 100644
+--- a/app/services.py
++++ b/app/services.py
+@@ -90,6 +90,15 @@ class IssueService:
+         """Часткове оновлення R-30…R-39: беруться лише передані поля; усе
+         перевіряється до запису, тому невдалий запит нічого не змінює (R-37)."""
+         changes = data.model_dump(exclude_unset=True)
++        # MUTATION M2: поля, крім assignee_id, записуються окремою транзакцією
++        # до перевірки виконавця -> частковий запис після відхиленого PATCH.
++        early = {k: v for k, v in changes.items() if k != "assignee_id"}
++        if early:
++            with self.db.transaction() as conn:
++                issue = database.get_issue(conn, issue_id)
++                if issue is not None and issue["status"] != "CLOSED":
++                    issue.update(early)
++                    database.update_issue(conn, issue)
+         with self.db.transaction() as conn:
+             issue = self._require_issue(conn, issue_id)
+             if changes.get("assignee_id") is not None:

@@ -1,0 +1,12 @@
+diff --git a/app/services.py b/app/services.py
+index 14d6c32..5af1021 100644
+--- a/app/services.py
++++ b/app/services.py
+@@ -32,6 +32,7 @@ ALLOWED_TRANSITIONS = {
+     ("OPEN", "IN_PROGRESS"),
+     ("OPEN", "CLOSED"),
+     ("IN_PROGRESS", "CLOSED"),
++    ("CLOSED", "OPEN"),  # MUTATION M1: помилкове повторне відкриття
+ }
+ 
+ 

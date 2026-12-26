@@ -17,7 +17,7 @@ FR-03,US-04,AC-04-04,R-37,B,PATCH /issues/{id},tests/test_issues.py::test_patch_
 FR-03,US-04,AC-04-05,R-38,B,PATCH /issues/{id},tests/test_issues.py::test_patch_closed_issue_409,passed (ЛР2)
 FR-04,US-05,AC-05-01,R-40,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t09_allowed_transitions,passed (ЛР2)
 FR-04,US-05,AC-05-02,R-41,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t09_same_status_is_200,passed (ЛР2)
-FR-04,US-05,AC-05-03,R-42,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t10_closed_cannot_reopen; test_forbidden_transitions_409,passed (ЛР2)
+FR-04,US-05,AC-05-03,R-42,B,PATCH /issues/{id}/status,tests/test_issues.py::test_t10_closed_cannot_reopen; test_forbidden_transitions_409; tests/test_t1_extra.py::test_full_transition_matrix (ЛР3),passed
 FR-04,US-05,AC-05-04,R-43,B,PATCH /issues/{id}/status,tests/test_issues.py::test_invalid_status_value_422,passed (ЛР2)
 FR-05,US-06,AC-06-01,R-06,B,PATCH /issues/{id},tests/test_issues.py::test_t08_assign_and_unassign,passed (ЛР2)
 FR-05,US-06,AC-06-02,R-33,B,PATCH /issues/{id},tests/test_issues.py::test_t08_assign_and_unassign,passed (ЛР2)
@@ -27,6 +27,6 @@ FR-06,US-07,AC-07-02,D-07,C,POST /issues/{id}/comments,tests/test_comments.py::t
 FR-06,US-07,AC-07-03,R-54,C,POST+GET /issues/{id}/comments,tests/test_comments.py::test_t12_comment_unknown_issue_404,passed (ЛР2)
 FR-06,US-07,AC-07-04,R-54,C,POST /issues/{id}/comments,tests/test_comments.py::test_t12_comment_on_closed_allowed,passed (ЛР2)
 FR-06,US-07,AC-07-05,R-06,C,POST /issues/{id}/comments,tests/test_comments.py::test_comment_unknown_author_422,passed (ЛР2)
-FR-07,US-01,AC-01-05,R-60,A,database.py + create_app,tests/test_issues.py::test_t13_data_survives_restart,passed (ЛР2)
+FR-07,US-01,AC-01-05,R-60,A,database.py + create_app,tests/test_issues.py::test_t13_data_survives_restart; tests/test_t1_extra.py::test_title_with_apostrophe_saved_exactly (ЛР3),passed
 FR-08,US-08,—,§9,—,POST /issues/{id}/triage (ЛР4),—,future
 COVERAGE,,,,,FR-01..FR-07 with story + AC + passing test,7/7 = 100%,

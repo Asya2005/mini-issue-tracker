@@ -8,6 +8,7 @@
 |---|---|---|---|
 | 1 | Вимоги та проєктування з AI | `lab01-spec` | [docs/lab-01.md](docs/lab-01.md) |
 | 2 | Реалізація з AI-асистентом і Skill | `lab02-implemented` | [docs/lab-02.md](docs/lab-02.md) |
+| 3 | Тестування, налагодження й безпека | `lab03-verified` | [docs/lab-03.md](docs/lab-03.md) |
 
 ## Встановлення (Python 3.13)
 
@@ -30,6 +31,11 @@ python -m venv .venv
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe -m ruff check app tests --select E4,E7,E9,F,I
+```
+Покриття й безпека (ЛР3):
+```powershell
+.venv\Scripts\python.exe -m pytest --cov=app --cov-branch --cov-report=term-missing
+.venv\Scripts\python.exe -m bandit -r app
 ```
 Тести створюють окрему тимчасову БД для кожного тесту (`tmp_path`) і не торкаються `data/app.db`.
 
